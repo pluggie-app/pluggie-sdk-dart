@@ -32664,7 +32664,7 @@
     "/api/v1/_svc/catalog/taxonomies": {
       "get": {
         "operationId": "catalog.taxonomies.list",
-        "summary": "Every taxonomy: the built-ins category (hierarchical, many per product, kept by catalog.categories), brand, manufacturer (one per product) and tags (many), then custom ones by key.",
+        "summary": "Every taxonomy: the built-ins category (hierarchical, many per product; catalog.categories.* also reads it), brand, manufacturer (one per product) and tags (many), then custom ones by key.",
         "tags": [
           "catalog"
         ],
@@ -33309,6 +33309,178 @@
         "x-pluggie-service": "catalog"
       }
     },
+    "/api/v1/_svc/catalog/taxonomies/{taxonomy}/counts": {
+      "get": {
+        "operationId": "catalog.terms.counts",
+        "summary": "Facet counts: for each term of a taxonomy, how many products matching the filters hold it or a term below it (each product once). Same filters as catalog.products.list; terms no product holds are left out.",
+        "tags": [
+          "catalog"
+        ],
+        "x-pluggie-effect": "read",
+        "x-pluggie-surface": "runtime",
+        "x-mcp-tool": "catalog_terms_counts",
+        "x-pluggie-action": "catalog:Read",
+        "parameters": [
+          {
+            "name": "taxonomy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "description": "The product type's key, e.g. tshirt"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:web|app|pos|marketplace:[a-z0-9-]{1,50})$"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "simple",
+                "variable",
+                "grouped",
+                "bundle"
+              ]
+            }
+          },
+          {
+            "name": "filterTaxonomy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "With filterTerm: only products holding that term",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "filterTerm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "A term key of filterTaxonomy; its descendants count",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "path",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E_VALIDATION: the input does not fit the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E_UNAUTHENTICATED: the call did not come through the gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "E_FORBIDDEN or E_TOKEN_NARROWED: the token may not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-pluggie-service": "catalog"
+      }
+    },
     "/api/v1/_svc/catalog/taxonomies/{taxonomy}/terms": {
       "get": {
         "operationId": "catalog.terms.list",
@@ -33363,6 +33535,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "id": {
+                            "type": "string"
+                          },
                           "taxonomy": {
                             "type": "string"
                           },
@@ -33400,6 +33575,7 @@
                           }
                         },
                         "required": [
+                          "id",
                           "taxonomy",
                           "key",
                           "name",
@@ -33521,6 +33697,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "taxonomy": {
                       "type": "string"
                     },
@@ -33558,6 +33737,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "taxonomy",
                     "key",
                     "name",
@@ -33566,6 +33746,185 @@
                     "depth",
                     "position",
                     "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E_VALIDATION: the input does not fit the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E_UNAUTHENTICATED: the call did not come through the gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "E_FORBIDDEN or E_TOKEN_NARROWED: the token may not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-pluggie-service": "catalog"
+      }
+    },
+    "/api/v1/_svc/catalog/taxonomies/{taxonomy}/terms-order": {
+      "post": {
+        "operationId": "catalog.terms.reorder",
+        "summary": "Set the order of one parent's child terms (or the top level, with parent null) in one call. `order` names every child once; answers them in the new order.",
+        "tags": [
+          "catalog"
+        ],
+        "x-pluggie-effect": "change",
+        "x-pluggie-surface": "management",
+        "x-mcp-tool": "catalog_terms_reorder",
+        "x-pluggie-action": "catalog:ManageProducts",
+        "parameters": [
+          {
+            "name": "taxonomy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "parent": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Key of the parent whose children are ordered; null for the top level"
+                  },
+                  "order": {
+                    "minItems": 1,
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                    },
+                    "description": "Every child term's key, in the new order"
+                  }
+                },
+                "required": [
+                  "parent",
+                  "order"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "taxonomy": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "parent": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "depth": {
+                            "type": "number"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "taxonomy",
+                          "key",
+                          "name",
+                          "parent",
+                          "path",
+                          "depth",
+                          "position",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
                   ],
                   "additionalProperties": false
                 }
@@ -33655,6 +34014,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "taxonomy": {
                       "type": "string"
                     },
@@ -33692,6 +34054,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "taxonomy",
                     "key",
                     "name",
@@ -33817,6 +34180,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "taxonomy": {
                       "type": "string"
                     },
@@ -33854,6 +34220,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "taxonomy",
                     "key",
                     "name",
@@ -34080,6 +34447,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "taxonomy": {
                       "type": "string"
                     },
@@ -34117,6 +34487,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "taxonomy",
                     "key",
                     "name",
@@ -34125,6 +34496,421 @@
                     "depth",
                     "position",
                     "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E_VALIDATION: the input does not fit the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E_UNAUTHENTICATED: the call did not come through the gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "E_FORBIDDEN or E_TOKEN_NARROWED: the token may not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-pluggie-service": "catalog"
+      }
+    },
+    "/api/v1/_svc/catalog/taxonomies/{taxonomy}/terms/{key}/products": {
+      "get": {
+        "operationId": "catalog.terms.products",
+        "summary": "Products holding a term, newest first. Set descendants to include the terms below it.",
+        "tags": [
+          "catalog"
+        ],
+        "x-pluggie-effect": "read",
+        "x-pluggie-surface": "runtime",
+        "x-mcp-tool": "catalog_terms_products",
+        "x-pluggie-action": "catalog:Read",
+        "parameters": [
+          {
+            "name": "taxonomy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "nextCursor from the previous page",
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "descendants",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": false,
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "handle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "handle"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E_VALIDATION: the input does not fit the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E_UNAUTHENTICATED: the call did not come through the gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "E_FORBIDDEN or E_TOKEN_NARROWED: the token may not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-pluggie-service": "catalog"
+      },
+      "post": {
+        "operationId": "catalog.terms.attach",
+        "summary": "Give a term to products; ones holding it stay. In a taxonomy that is not multiple it replaces the term each product held. Answers how many gained it and emits catalog.product.updated for each.",
+        "tags": [
+          "catalog"
+        ],
+        "x-pluggie-effect": "change",
+        "x-pluggie-surface": "management",
+        "x-mcp-tool": "catalog_terms_attach",
+        "x-pluggie-action": "catalog:ManageProducts",
+        "parameters": [
+          {
+            "name": "taxonomy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "products": {
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": "Product ids or handles"
+                  }
+                },
+                "required": [
+                  "products"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "taxonomy": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "taxonomy",
+                    "key",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E_VALIDATION: the input does not fit the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E_UNAUTHENTICATED: the call did not come through the gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "E_FORBIDDEN or E_TOKEN_NARROWED: the token may not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-pluggie-service": "catalog"
+      }
+    },
+    "/api/v1/_svc/catalog/taxonomies/{taxonomy}/terms/{key}/products/remove": {
+      "post": {
+        "operationId": "catalog.terms.detach",
+        "summary": "Take a term off products. Answers how many held it and emits catalog.product.updated for each.",
+        "tags": [
+          "catalog"
+        ],
+        "x-pluggie-effect": "change",
+        "x-pluggie-surface": "management",
+        "x-mcp-tool": "catalog_terms_detach",
+        "x-pluggie-action": "catalog:ManageProducts",
+        "parameters": [
+          {
+            "name": "taxonomy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "products": {
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": "Product ids or handles"
+                  }
+                },
+                "required": [
+                  "products"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "taxonomy": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "taxonomy",
+                    "key",
+                    "count"
                   ],
                   "additionalProperties": false
                 }
@@ -34243,6 +35029,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string"
+                    },
                     "taxonomy": {
                       "type": "string"
                     },
@@ -34280,6 +35069,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "taxonomy",
                     "key",
                     "name",
