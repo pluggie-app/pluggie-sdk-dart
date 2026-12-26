@@ -1,0 +1,23 @@
+name: pluggie
+description: Dart and Flutter client for Pluggie apps. Auth, collections, live changes, push and service operations.
+version: 0.1.0
+homepage: https://pluggie.app
+repository: https://github.com/pluggie-app/pluggie-sdk-dart
+issue_tracker: https://github.com/pluggie-app/pluggie-sdk-dart/issues
+topics:
+  - backend
+  - sdk
+  - auth
+  - realtime
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  http: ^1.2.2
+  http_parser: ^4.0.2
+
+dev_dependencies:
+  coverage: ^1.9.0
+  lints: ^5.0.0
+  test: ^1.25.0
